@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise HR Analytics | XGBoost Inference</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='2') }}">
+    <script src="{{ url_for('plotly_js') }}"></script>
+</head>
+<body>
+    <div class="dashboard-wrapper">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">HR Analytics</div>
+            <nav class="nav-links">
+                <button class="nav-btn active" data-target="tab-dashboard">
+                    <svg style="width:18px;height:18px;margin-right:10px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                    Executive KPIs
+                </button>
+                <button class="nav-btn" data-target="tab-analytics">
+                    <svg style="width:18px;height:18px;margin-right:10px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                    Attrition Analytics
+                </button>
+                <button class="nav-btn" data-target="tab-ml">
+                    <svg style="width:18px;height:18px;margin-right:10px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>
+                    ML Insights & Prediction
+                </button>
+                <button class="nav-btn" data-target="tab-employee">
+                    <svg style="width:18px;height:18px;margin-right:10px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                    Employee Insights
+                </button>
+            </nav>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <header>
+                <h1>HR Predictive Analytics</h1>
+                <p>Powered by XGBoost Machine Learning</p>
+            </header>
+
+            <!-- Tab 1: Executive KPIs -->
+            <section id="tab-dashboard" class="tab-pane active">
+                <div class="grid-auto">
+                    <div class="card text-center">
+                        <div class="kpi-title">Total Headcount</div>
+                        <div class="kpi-value" id="kpi-headcount"><div class="spinner"></div></div>
+                    </div>
+                    <div class="card text-center">
+                        <div class="kpi-title">Attrition Rate</div>
+                        <div class="kpi-value" id="kpi-turnover" style="color: var(--danger)"><div class="spinner"></div></div>
+                    </div>
+                    <div class="card text-center">
+                        <div class="kpi-title">Retention Rate</div>
+                        <div class="kpi-value" id="kpi-retention" style="color: var(--success)"><div class="spinner"></div></div>
+                    </div>
+                </div>
+                <div class="grid-auto">
+                    <div class="card text-center">
+                        <div class="kpi-title">Avg Salary</div>
+                        <div class="kpi-value" id="kpi-salary"><div class="spinner"></div></div>
+                    </div>
+                    <div class="card text-center">
+                        <div class="kpi-title">Avg Satisfaction</div>
+                        <div class="kpi-value" id="kpi-sat" style="color: var(--secondary-accent)"><div class="spinner"></div></div>
+                    </div>
+                    <div class="card text-center">
+                        <div class="kpi-title">High Risk Employees</div>
+                        <div class="kpi-value" id="kpi-risk" style="color: var(--warning)"><div class="spinner"></div></div>
+                    </div>
+                </div>
+                
+                <div class="card" style="margin-top: 30px;">
+                    <h2>Executive Summary</h2>
+                    <p style="color: var(--text-secondary)">This premium enterprise dashboard is driven by an XGBoost production model and comprehensive feature engineering. It analyzes organizational datasets to accurately forecast attrition risks across demographics, departments, and satisfaction metrics.</p>
+                </div>
+            </section>
+
+            <!-- Tab 2: Attrition Analytics -->
+            <section id="tab-analytics" class="tab-pane">
+                <div class="grid-large">
+                    <div class="card">
+                        <div id="chart-dept-attr"><div class="skeleton skeleton-chart"></div></div>
+                        <div class="insight-box">
+                            <div class="insight-title">Department Analysis</div>
+                            <div class="insight-text">Identifies which organizational departments experience the highest proportional turnover rates.</div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div id="chart-age-attr"><div class="skeleton skeleton-chart"></div></div>
+                        <div class="insight-box">
+                            <div class="insight-title">Age Distribution</div>
+                            <div class="insight-text">Younger employees and new hires typically show higher variance in retention likelihood.</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="grid-large">
+                    <div class="card">
+                        <div id="chart-ot-attr"><div class="skeleton skeleton-chart"></div></div>
+                        <div class="insight-box">
+                            <div class="insight-title">Overtime Impact</div>
+                            <div class="insight-text">Employees working overtime show significantly higher attrition trends compared to those with balanced schedules.</div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div id="chart-trend"><div class="skeleton skeleton-chart"></div></div>
+                        <div class="insight-box">
+                            <div class="insight-title">Tenure Trends</div>
+                            <div class="insight-text">Visualizes the critical years of service where employees are most likely to depart the organization.</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="grid-large" style="grid-template-columns: 1fr;">
+                    <div class="card">
+                        <div id="chart-heatmap" style="height: 850px;"><div class="skeleton skeleton-chart" style="height: 800px;"></div></div>
+                        <div class="insight-box">
+                            <div class="insight-title">Global Feature Correlation</div>
+                            <div class="insight-text">Comprehensive numerical mapping of how different employment metrics correlate with each other and overall attrition probability.</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab 3: ML Insights & Prediction -->
+            <section id="tab-ml" class="tab-pane">
+                <div class="grid-large" style="grid-template-columns: 1fr 1fr;">
+                    <div class="card">
+                        <h2>Model Performance Comparison</h2>
+                        <div id="chart-model-comp"><div class="skeleton skeleton-chart"></div></div>
+                        <div class="insight-box">
+                            <div class="insight-title">Algorithm Evaluation</div>
+                            <div class="insight-text">Comparison of historical training accuracies across different classification models. XGBoost was selected for production.</div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h2>XGBoost Feature Importance</h2>
+                        <div id="chart-top-drivers"><div class="skeleton skeleton-chart"></div></div>
+                        <div class="insight-box">
+                            <div class="insight-title">Model Drivers</div>
+                            <div class="insight-text">Extracted directly from the XGBoost trees. Shows which variables mathematically drive the highest prediction weight.</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="grid-large" style="grid-template-columns: 1fr;">
+                    
+                    <div class="card">
+                        <h2>Live Prediction Engine</h2>
+                        <form id="predict-form" class="form-grid" style="grid-template-columns: 1fr; margin-top: 15px;">
+                            <div class="form-group"><label>Age</label><input type="number" name="Age" value="30" required></div>
+                            <div class="form-group"><label>Gender</label><select name="Gender">{% for opt in options['Gender'] %}<option value="{{ opt }}">{{ opt }}</option>{% endfor %}</select></div>
+                            <div class="form-group"><label>Marital Status</label><select name="Marital Status">{% for opt in options['Marital Status'] %}<option value="{{ opt }}">{{ opt }}</option>{% endfor %}</select></div>
+                            <div class="form-group"><label>Education Level</label><select name="Education Level">{% for opt in options['Education Level'] %}<option value="{{ opt }}">{{ opt }}</option>{% endfor %}</select></div>
+                            <div class="form-group"><label>Dependents</label><input type="number" name="Number of Dependents" value="0" required></div>
+                            <div class="form-group"><label>Distance (km)</label><input type="number" name="Distance from Home" value="10" required></div>
+                            
+                            <div class="form-group"><label>Job Role</label><select name="Job Role">{% for opt in options['Job Role'] %}<option value="{{ opt }}">{{ opt }}</option>{% endfor %}</select></div>
+                            <div class="form-group"><label>Job Level</label><select name="Job Level">{% for opt in options['Job Level'] %}<option value="{{ opt }}">{{ opt }}</option>{% endfor %}</select></div>
+                            <div class="form-group"><label>Monthly Income</label><input type="number" name="Monthly Income" value="5000" required></div>
+                            <div class="form-group"><label>Years at Company</label><input type="number" name="Years at Company" value="5" required></div>
+                            <div class="form-group"><label>Company Tenure</label><input type="number" name="Company Tenure" value="5" required></div>
+                            <div class="form-group"><label>Company Size</label><select name="Company Size">{% for opt in options['Company Size'] %}<option value="{{ opt }}">{{ opt }}</option>{% endfor %}</select></div>
+                            <div class="form-group"><label>Remote Work</label><select name="Remote Work">{% for opt in options['Remote Work'] %}<option value="{{ opt }}">{{ opt }}</option>{% endfor %}</select></div>
+                            
+                            <div class="form-group"><label>Overtime</label><select name="Overtime">{% for opt in options['Overtime'] %}<option value="{{ opt }}">{{ opt }}</option>{% endfor %}</select></div>
+                            <div class="form-group"><label>Performance Rating</label><select name="Performance Rating">{% for opt in options['Performance Rating'] %}<option value="{{ opt }}">{{ opt }}</option>{% endfor %}</select></div>
+                            <div class="form-group"><label>Promotions</label><input type="number" name="Number of Promotions" value="0" required></div>
+                            <div class="form-group"><label>Work-Life Balance</label><select name="Work-Life Balance"><option value="1">1 - Poor</option><option value="2">2 - Fair</option><option value="3" selected>3 - Good</option><option value="4">4 - Excellent</option></select></div>
+                            <div class="form-group"><label>Job Satisfaction</label><select name="Job Satisfaction"><option value="1">1 - Low</option><option value="2">2 - Medium</option><option value="3" selected>3 - High</option><option value="4">4 - Very High</option></select></div>
+                            <div class="form-group"><label>Employee Recognition</label><select name="Employee Recognition">{% for opt in options['Employee Recognition'] %}<option value="{{ opt }}">{{ opt }}</option>{% endfor %}</select></div>
+                            <div class="form-group"><label>Leadership Opps</label><select name="Leadership Opportunities">{% for opt in options['Leadership Opportunities'] %}<option value="{{ opt }}">{{ opt }}</option>{% endfor %}</select></div>
+                            <div class="form-group"><label>Innovation Opps</label><select name="Innovation Opportunities">{% for opt in options['Innovation Opportunities'] %}<option value="{{ opt }}">{{ opt }}</option>{% endfor %}</select></div>
+
+                            <button type="submit" class="btn-primary" style="margin-top: 15px;">Run Inference</button>
+                        </form>
+                    </div>
+                </div>
+                
+                <div class="grid-large" style="grid-template-columns: 1fr;">
+                    <div class="card" id="prediction-result" style="align-items: center; justify-content: center; min-height: 200px;">
+                        <p style="color: var(--text-secondary);">Submit the prediction form to see the XGBoost risk assessment.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab 4: Employee Insights -->
+            <section id="tab-employee" class="tab-pane">
+                <div class="grid-large">
+                    <div class="card">
+                        <div id="chart-salary"><div class="skeleton skeleton-chart"></div></div>
+                        <div class="insight-box">
+                            <div class="insight-title">Compensation Equity</div>
+                            <div class="insight-text">Evaluates salary distributions across roles to identify compensation-driven attrition.</div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div id="chart-wlb"><div class="skeleton skeleton-chart"></div></div>
+                        <div class="insight-box">
+                            <div class="insight-title">Work-Life Balance</div>
+                            <div class="insight-text">Low work-life balance scores heavily correlate with negative retention outcomes.</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="grid-large" style="grid-template-columns: 1fr;">
+                    <div class="card">
+                        <div id="chart-promo"><div class="skeleton skeleton-chart"></div></div>
+                        <div class="insight-box">
+                            <div class="insight-title">Career Progression</div>
+                            <div class="insight-text">Maps promotions against years of service to spot stagnation risks.</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+    
+    <script src="{{ url_for('static', filename='js/main.js', v='3') }}"></script>
+</body>
+</html>
