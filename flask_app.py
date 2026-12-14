@@ -32,8 +32,8 @@ NUMERIC_COLS = [
 
 # Global Singletons
 _CACHED_DF = None
-_CACHED_ENG_DF = None
-_CACHED_ENG_SOURCE_ID = None
+_CACHED_FALLBACK_META = None
+_CACHED_FALLBACK_SOURCE_ID = None
 _CACHED_CHARTS_RESPONSE = None
 _CACHED_CHARTS_SOURCE_ID = None
 _CACHED_MODEL = None
@@ -63,14 +63,24 @@ def load_ml_pipeline():
         return None, None, None
     return _CACHED_MODEL, _CACHED_PREPROCESSOR, _CACHED_IMPUTER
 
-def get_engineered_df(df):
-    global _CACHED_ENG_DF, _CACHED_ENG_SOURCE_ID
-    if _CACHED_ENG_DF is not None and _CACHED_ENG_SOURCE_ID == id(df):
-        return _CACHED_ENG_DF
-    eng = engineer_features(df)
-    _CACHED_ENG_DF = eng
-    _CACHED_ENG_SOURCE_ID = id(df)
-    return eng
+def get_fallback_metadata(df):
+    global _CACHED_FALLBACK_META, _CACHED_FALLBACK_SOURCE_ID
+    if _CACHED_FALLBACK_META is not None and _CACHED_FALLBACK_SOURCE_ID == id(df):
+        return _CACHED_FALLBACK_META
+    df_eng = engineer_features(df)
+    modes = {}
+    numeric_cols = set()
+    for col in df_eng.columns:
+        if col == 'Attrition':
+            continue
+        mode_val = df_eng[col].mode()
+        modes[col] = mode_val.iloc[0] if len(mode_val) > 0 else 0
+        if pd.api.types.is_numeric_dtype(df_eng[col]):
+            numeric_cols.add(col)
+    meta = (modes, numeric_cols, list(modes.keys()))
+    _CACHED_FALLBACK_META = meta
+    _CACHED_FALLBACK_SOURCE_ID = id(df)
+    return meta
 
 def engineer_features(df):
     df = df.copy()
@@ -132,6 +142,10 @@ def style_fig(fig, is_heatmap=False):
         fig.update_yaxes(showgrid=True, gridcolor='#E5E7EB', zerolinecolor='#E5E7EB', tickfont=dict(color=COLORS['text']), title_font=dict(color=COLORS['text']))
     return fig
 
+@app.route('/health')
+def health():
+    return jsonify({'status': 'ok'})
+
 @app.route('/plotly.min.js')
 def plotly_js():
     return Response(
@@ -161,7 +175,7 @@ def get_charts():
         if _CACHED_CHARTS_RESPONSE is not None and _CACHED_CHARTS_SOURCE_ID == id(raw_df):
             return jsonify(_CACHED_CHARTS_RESPONSE)
 
-        df = get_engineered_df(raw_df).copy()
+        df = engineer_features(raw_df)
         model, preprocessor, imputer = load_ml_pipeline()
         
         # Base KPIs
@@ -274,18 +288,17 @@ def predict():
         if model is None: return jsonify({'error': 'XGBoost model could not be loaded.'}), 500
         
         input_eng = engineer_features(input_data)
-        df_eng = get_engineered_df(df)
+        modes, numeric_cols, fallback_cols = get_fallback_metadata(df)
         
         # Ensure exact column match for preprocessor
         if hasattr(preprocessor, 'feature_names_in_'):
             expected_cols = preprocessor.feature_names_in_
         else:
-            expected_cols = df_eng.drop(columns=['Attrition'], errors='ignore').columns
+            expected_cols = fallback_cols
         for col in expected_cols:
             if col not in input_eng.columns:
-                mode_val = df_eng[col].mode()
-                input_eng[col] = mode_val.iloc[0] if len(mode_val) > 0 else 0
-            elif pd.api.types.is_numeric_dtype(df_eng[col]):
+                input_eng[col] = modes.get(col, 0)
+            elif col in numeric_cols:
                 input_eng[col] = pd.to_numeric(input_eng[col], errors='coerce')
         input_eng = input_eng[expected_cols]
         
@@ -315,4 +328,7 @@ def predict():
         return jsonify({'error': str(e)}), 400
 
 if __name__ == '__main__':
-    app.run(debug=True, use_reloader=False)
+    port = int(os.environ.get('PORT', 5000))
+    host = '0.0.0.0' if 'PORT' in os.environ else '127.0.0.1'
+    debug = os.environ.get('FLASK_DEBUG', '1' if 'PORT' not in os.environ else '0') == '1'
+    app.run(host=host, port=port, debug=debug, use_reloader=False)

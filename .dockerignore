@@ -1,0 +1,24 @@
+.git
+.gitignore
+__pycache__
+.pytest_cache
+*.pyc
+dasboard
+tests
+hr_analysis (new).ipynb
+PROJECT.pdf
+report.tex
+test_heatmap.html
+test_app.py
+test_endpoints.py
+test.json
+scratch.py
+extracted_code.py
+extracted_code_utf8.py
+extracted_notebook.py
+notebook_code.py
+model_pipeline.pkl
+scaler.pkl
+train_pipeline.py
+utils.py
+inspect_model.py
